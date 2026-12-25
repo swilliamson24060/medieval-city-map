@@ -1,0 +1,8 @@
+# Large exports, made again from the code in about three minutes:
+#   /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python build.py -- --save
+*.blend
+*.blend[0-9]*
+*.glb
+
+__pycache__/
+.DS_Store
