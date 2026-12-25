@@ -1,6 +1,6 @@
 # The Old City
 
-A 3D map of a worn, crooked medieval fantasy city: twelve blocks, a lopsided square and a suburb outside the wall, with 449 places to find.
+A 3D map of a worn, crooked medieval fantasy city: fourteen blocks, a lopsided square and a suburb outside the wall, with 531 places to find.
 
 **[Open the map](https://swilliamson24060.github.io/medieval-city-map/)**
 
@@ -10,7 +10,7 @@ It is made for players to explore. Drag to turn, scroll to zoom, and click a blo
 
 ## Building it
 
-The city is made by Python scripts that run in Blender (built with 5.2). This makes the Blender file, the .glb model and the web map again in about three minutes on an Apple Silicon Mac:
+The city is made by Python scripts that run in Blender (built with 5.2). This makes the Blender file, the .glb model and the web map again in about four minutes on an Apple Silicon Mac:
 
 ```
 blender -b --factory-startup --python build.py -- --save

@@ -1,11 +1,11 @@
 # blender -b --python build.py -- [--save] [--ao] [@name:x,y,z,yaw,pitch,dist[,lens] ...]   (start the numbers with one of c to m, or p, to give them in that block's own metres)
 import bpy, sys, os, time, math, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.dont_write_bytecode = True
 t0 = time.time(); A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-from lib import *; import city, crown, mill, raven, square, cutwater, barrow, oldgate, minster, kindling, scantwall, quarrel, ringside, stray, plan
+from lib import *; import city, crown, mill, raven, square, cutwater, barrow, oldgate, minster, kindling, scantwall, quarrel, ringside, stray, tumble, snail, plan
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 for c in list(bpy.data.collections): bpy.data.collections.remove(c)
 sc_ = bpy.context.scene; bpy.context.preferences.filepaths.save_version = 0
-ROUGH = dict(plaster=.95, stone=.93, brick=.93, wood=.85, tile=.82, thatch=1, leaf=.8, cloth=.95, iron=.55, glass=.22, dark=1, glow=.6, ground=.95, water=.06, ground2=.95, ground3=.95, ground4=.95, ground5=.95, roof=.9, ground6=.95, ground7=.95, ground8=.95, ground9=.95, ground10=.95, ground11=.95, ground12=.95, ground13=.95, ground14=.95)
+ROUGH = dict(plaster=.95, stone=.93, brick=.93, wood=.85, tile=.82, thatch=1, leaf=.8, cloth=.95, iron=.55, glass=.22, dark=1, glow=.6, ground=.95, water=.06, ground2=.95, ground3=.95, ground4=.95, ground5=.95, roof=.9, ground6=.95, ground7=.95, ground8=.95, ground9=.95, ground10=.95, ground11=.95, ground12=.95, ground13=.95, ground14=.95, ground15=.95, ground16=.95)
 for n in MATS:
     m = bpy.data.materials.new(n); m.use_nodes = True; N, Lk = m.node_tree.nodes, m.node_tree.links; b = N['Principled BSDF']; b.inputs['Roughness'].default_value = ROUGH[n]; b.inputs['Metallic'].default_value = .6 if n == 'iron' else 0; vc = N.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'; col = vc.outputs['Color']
     if os.path.exists(f'{HERE}/textures/{n}.jpg'):
@@ -15,7 +15,7 @@ for n in MATS:
     Lk.new(col, b.inputs['Base Color'])
     if n == 'glow': Lk.new(col, b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 4
 # ---------- the blocks. id, name, builder. New ones go before the square, which stays last: each has its own random seed, so the others keep their look
-BLOCKS = [('a', 'Lantern Court', city.build), ('b', 'Crown Yard', crown.build), ('c', 'Millrace', mill.build), ('d', 'Ravenscroft', raven.build), ('e', 'Cutwater', cutwater.build), ('f', 'Kingsbarrow', barrow.build), ('g', 'Oldgate', oldgate.build), ('h', 'Minster Garth', minster.build), ('i', 'Kindling', kindling.build), ('j', 'Scantwall', scantwall.build), ('k', 'Long Quarrel', quarrel.build), ('l', 'Ringside', ringside.build), ('m', 'Stray Island', stray.build), ('p', 'Lopside Square', square.build)]
+BLOCKS = [('a', 'Lantern Court', city.build), ('b', 'Crown Yard', crown.build), ('c', 'Millrace', mill.build), ('d', 'Ravenscroft', raven.build), ('e', 'Cutwater', cutwater.build), ('f', 'Kingsbarrow', barrow.build), ('g', 'Oldgate', oldgate.build), ('h', 'Minster Garth', minster.build), ('i', 'Kindling', kindling.build), ('j', 'Scantwall', scantwall.build), ('k', 'Long Quarrel', quarrel.build), ('l', 'Ringside', ringside.build), ('m', 'Stray Island', stray.build), ('n', 'Tumblewater', tumble.build), ('o', 'Snailsway', snail.build), ('p', 'Lopside Square', square.build)]
 if 'ONLY' in os.environ: BLOCKS = [b for b in BLOCKS if b[0] in os.environ['ONLY']]  # quick test pictures of single blocks, for instance ONLY=i
 NAME = {k: n for k, n, _ in BLOCKS}; SHARED = 'Shared street'; CUT = {'Cut A': 'Cut edge, Lantern Court alone', 'Cut B': 'Cut edge, Crown Yard alone'}
 places = city.PLACES
@@ -41,4 +41,4 @@ if os.path.exists(f'{HERE}/finish.py') and ('--save' in A or '--ao' in A): exec(
 OUT = os.environ.get('SHOTS', HERE)
 for a in A:
     if a.startswith('@'):
-        n, v = a[1:].split(':'); v = v.split(','); bend = dict(c=plan.millrace, d=plan.ravens, e=plan.cutwater, f=plan.kingsbarrow, g=plan.oldgate, h=plan.garth, i=plan.outside, j=plan.scant, k=plan.quarrel, l=plan.ringside, m=plan.strayisle, p=plan.lopside).get(v[0]); v = [float(q) for q in v if q not in NAME]; v[:2] = bend((v[0], v[1], 0))[:2] if bend else v[:2]; aim(*v); sc_.render.filepath = f'{OUT}/{n}.jpg'; t = time.time(); bpy.ops.render.render(write_still=True); print('SHOT', n, round(time.time() - t, 1), 's', flush=True)
+        n, v = a[1:].split(':'); v = v.split(','); bend = dict(c=plan.millrace, d=plan.ravens, e=plan.cutwater, f=plan.kingsbarrow, g=plan.oldgate, h=plan.garth, i=plan.outside, j=plan.scant, k=plan.quarrel, l=plan.ringside, m=plan.strayisle, n=plan.tumble, o=plan.snailsway, p=plan.lopside).get(v[0]); v = [float(q) for q in v if q not in NAME]; v[:2] = bend((v[0], v[1], 0))[:2] if bend else v[:2]; aim(*v); sc_.render.filepath = f'{OUT}/{n}.jpg'; t = time.time(); bpy.ops.render.render(write_still=True); print('SHOT', n, round(time.time() - t, 1), 's', flush=True)

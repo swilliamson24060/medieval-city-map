@@ -10,7 +10,7 @@ for p in places:
     t = bpy.data.curves.new('Label ' + p['name'], 'FONT'); t.body = p['name']; t.size = 1.5; t.align_x = 'CENTER'; t.extrude = .03; t.materials.append(lm); o = bpy.data.objects.new('Label ' + p['name'], t); o.location = (p['x'], p['y'], p['z'] + 1.6); k = o.constraints.new('COPY_ROTATION'); k.target = cam; labels.objects.link(o)
 labels.hide_viewport = labels.hide_render = True
 for n in CUT.values(): c = bpy.data.collections[n]; c.hide_viewport = c.hide_render = True  # shown only when a block stands alone
-aim(52, 2, 2, 20, 43, 720, 46)
+aim(48, 18, 2, 20, 43, 740, 46)
 for s in bpy.data.screens:
     for ar in s.areas:
         if ar.type == 'VIEW_3D':

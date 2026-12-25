@@ -246,6 +246,56 @@ _s0, _n0 = unisle(*ct(QX, -4.6)[:2]), unisle(*ct(QX, 67)[:2]); RIVER = even(_spl
 QUAY = path(ct, (QX, 67), (QX, 33.2)) + path(ct, (QX, 33.2), (-7.5, 33.2)); QUAY2 = path(ct, (-7.5, 27.6), (QX, 27.6)) + path(ct, (QX, 27.6), (QX, -4.6))
 _wedge = [il(*p) for p in RIVER]
 REGIONS.update(isle=_join(C_W[::-1], _seg(C_W[0], ct(QX, 67)), _wedge[1:-1], _seg(ct(QX, -4.6), C_W[-1])), river=_join([(p[0], p[1], None) for p in QUAY[::-1]], _wedge[1:-1], [(p[0], p[1], None) for p in QUAY2[::-1]]))
+# ---------- Tumblewater, a hill north of Millrace. The mill stream comes down it in jumps; one road climbs it in three legs, with a row of houses above each
+TX0 = -34.
+TUM_S = _join(C_N[:67][::-1], _seg(M_[-1], C_N[0])[::-1], MILL_N[::-1], _seg(RAV_W[-1], MILL_E[-1])[::-1])  # its foot: the street it shares with Cutwater, Millrace and the square, west to east
+_tx = np.arange(-60., 121., 1.); _ty = np.interp(_tx, [p[0] for p in TUM_S], [p[1] for p in TUM_S]); _tk = np.exp(-(np.arange(-9, 10) / 3.4) ** 2); _ty = np.convolve(np.pad(_ty, 9, 'edge'), _tk / _tk.sum(), 'valid')
+def tum_xy(x, y, m=np): k = np.clip(y / 95, 0, 1); return x + TX0 + 1.3 * m.sin(y * .055) + .3 * m.sin(y * .19), y + 142 + (np.interp(x + TX0, _tx, _ty) - 142) * (1 - .8 * k)
+tumble = lambda p: (*(float(v) for v in tum_xy(p[0], p[1], math)), p[2])
+tm = lambda x, y: (*(float(v) for v in tum_xy(x, y, math)), None)
+untum = lambda X, Y: inverse(lambda a, b: tum_xy(a, b, math), X, Y, TX0, 142., 24)
+tw0 = lambda x: 12.8 + .9 * np.sin(np.asarray(x) * .055 + .6) + .4 * np.sin(np.asarray(x) * .13 + 2)  # the three retaining walls, by metres east: the road runs along the top of each
+tw1 = lambda x: tw0(x) + 15.4 + 5.5 * ((np.asarray(x) - 58) / 55) ** 2 + .5 * np.sin(np.asarray(x) * .09)
+tw2 = lambda x: tw1(x) + 15.4 + 4.5 * ((np.asarray(x) - 58) / 55) ** 2 + .5 * np.sin(np.asarray(x) * .08 + 2)
+tha = lambda x: 4.4 * np.clip((108 - np.asarray(x)) / 96, 0, 1)  # how high the road is on each leg: up to the west, round, up to the east, round, up to the west
+thb = lambda x: 4.4 + 4.2 * np.clip((np.asarray(x) - 12) / 88, 0, 1)
+thc = lambda x: 8.6 + 4.0 * np.clip((100 - np.asarray(x)) / 62, 0, 1)
+_tj = [untum(*ml(*p)[:2]) for p in ((49.55, 68.5), (49.6, 70))]
+TSTREAM = _spline(_tj + [(89.8, 7), (86.6, 13), (82.6, 20), (78.4, 27), (74.6, 34), (71.4, 41), (67.6, 48), (63.4, 56), (59.6, 63.4)], 8); tstream_d = line_d(TSTREAM)
+TPOND = (55.4, 70.4, 8.6, 6.2)  # middle, half length, half width
+_ax = [float(np.interp(0, [p[1] - float(w(p[0])) for p in TSTREAM], [p[0] for p in TSTREAM])) for w in (tw0, tw1, tw2)]  # where it goes over each wall
+TLEV = [WATER + .32, float(tha(_ax[0])) - .75, float(thb(_ax[1])) - .75, float(thc(_ax[2])) - .75, float(thc(55)) - .45]; TBED = [BED] + [v - .8 for v in TLEV[1:4]] + [TLEV[4] - 1.1]
+TUM_O = [(122.25, 0), (125.6, 6), (128, 22), (126, 42), (118, 61), (102, 76), (80, 87), (56, 92), (32, 89.4), (11, 80), (-5, 64), (-13, 44), (-13, 22), (-6, 6)]
+_to = [tm(*p) for p in even(_spline([untum(*TUM_S[-1][:2])] + TUM_O[1:] + [untum(*TUM_S[0][:2])], 12), .5)]
+REGIONS.update(tum=_join(TUM_S, _to[1:-1])); _TA = np.array([untum(*p[:2]) for p in REGIONS['tum']][::2])
+def tpond(x, y): u, v = (np.asarray(x) - TPOND[0]) / TPOND[2], (np.asarray(y) - TPOND[1]) / TPOND[3]; return np.hypot(u, v) * (1 + .06 * np.sin(3 * np.arctan2(v, u) + 1))
+def tstrip(x, y): return (np.asarray(y) > tw0(x)).astype(int) + (np.asarray(y) > tw1(x)) + (np.asarray(y) > tw2(x))
+def tum_h(x, y, wet=True):  # height above the street at its foot
+    x, y = np.asarray(x, float), np.asarray(y, float); k = tstrip(x, y); h = np.choose(k, [np.zeros_like(x), tha(x), thb(x), thc(x)]); d = ring_d(_TA, x, y) if np.ndim(x) else _rd(_TA, float(x), float(y))
+    h = h + 1.7 * np.exp(-(((x - 27) / 7) ** 2 + ((y - 70) / 6) ** 2)); h = np.minimum(h, np.maximum(.92 * (d - .4), 0))
+    if wet: s = np.abs(tstream_d(x, y)[0]); p = tpond(x, y); h = np.where((s < 2.12) & (p > 1) & (y < 66), np.choose(k, TBED[:4]), h); h = np.where(p < 1, TBED[4] + .5 * np.clip((p - .8) / .2, 0, 1), h)
+    return h
+def height_tum(X, Y):
+    x, y = untum(X, Y); h = float(tum_h(x, y)); a, b = inverse(lambda p, q: mill_xy(p, q, math), X, Y, -8., 73.6) if y < 6 and 78 < x < 102 else (0, 0); return gn(X, Y) + (BED if b and 66 < b < 71 and stream_d(a, b) < 2.12 else h)
+gz_tum = lambda x, y: height_tum(*tum_xy(x, y, math))
+# ---------- Snailsway, between Ravenscroft and Long Quarrel: one lane, coiled up like a shell. x and y are metres from the middle
+NX0, NY0 = 219.5, 112.
+def snail_xy(x, y, m=np): return x + NX0 + .5 * m.sin(y * .1 + .5), y + NY0 + .5 * m.sin(x * .09 + 1)
+snailsway = lambda p: (*snail_xy(p[0], p[1], math), p[2])
+sn = lambda x, y: (*snail_xy(x, y, math), None)
+unsnail = lambda X, Y: inverse(lambda a, b: snail_xy(a, b, math), X, Y, NX0, NY0)
+NA0, NR0, NP, NBAND, NHALF, NEND = math.radians(250), 35.4, 13.7, 6.85, 4.5, 2.15  # where the lane starts (an angle, and metres from the middle), how far in it comes with each turn, how far outside it the houses stand, half their depth, and how many turns there are
+def coil(t, o=0.): r = NR0 - NP * t + o + .35 * sin(t * 17) ; a = NA0 + 2 * pi * t; return cos(a) * r, sin(a) * r  # t in turns, o metres outwards from the middle of the lane
+def coil_d(x, y):  # the nearest turn of the lane: metres outwards from its middle, and how many turns in. works on whole pictures
+    x, y = np.asarray(x, float), np.asarray(y, float); r = np.hypot(x, y); a = np.mod(np.arctan2(y, x) - NA0, 2 * np.pi) / (2 * np.pi); best, at = np.full(x.shape, 1e9), np.zeros(x.shape)
+    for k in range(3): t = a + k; d = r - (NR0 - NP * t + .35 * np.sin(t * 17)); c = (np.abs(d) < np.abs(best)) & (t < 2.3); best = np.where(c, d, best); at = np.where(c, t, at)
+    return best, at
+NTOP = 2.6
+def snail_h(x, y): r = np.hypot(np.asarray(x, float), np.asarray(y, float)); return NTOP * _s((45.5 - r) / 36)
+def height_snail(X, Y): return gn(X, Y) + float(snail_h(*unsnail(X, Y)))
+gz_snail = lambda x, y: height_snail(*snail_xy(x, y, math))
+_ne = path(qy, (18, 67.4), (88, 67.4)); _no = even(_spline([unsnail(*_ne[-1][:2]), (55.4, -34), (53.6, -16), (49.6, 0), (46.6, 14), (39.6, 28), (28, 38.6), (12, 45), (-6, 46), (-22, 43), (-34, 38), unsnail(*RAV_E[-1][:2])], 12), .5)
+REGIONS.update(snail=_join(_seg(_ne[0], (*RAV_E[0][:2], None))[::-1], _ne, [sn(*p) for p in _no[1:-1]], RAV_E[::-1]))
 def bounds(k, pad=.5): P = np.array([p[:2] for p in REGIONS[k]]); lo, hi = P.min(0) - pad, P.max(0) + pad; return float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])
 
 def region_mesh(name, key, mat, coll, st, seam=None, lines=(), water=False):
