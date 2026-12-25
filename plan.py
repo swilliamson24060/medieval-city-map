@@ -330,6 +330,20 @@ def height_span(X, Y):
 _fo = [(p[0] + (b[1] - a[1]) / l * 5.6 * S01(i, 0, 12) , p[1] - (b[0] - a[0]) / l * 5.6 * S01(i, 0, 12)) for i, p in enumerate(FB) for a, b in [(FB[max(i - 1, 0)], FB[min(i + 1, len(FB) - 1)])] for l in [hypot(b[0] - a[0], b[1] - a[1])]]
 _f1 = _idx(_sw, *_fo[-1]); REGIONS.update(reach=_join([(*p, None) for p in FB[:1]], [(p[0], p[1], None) for p in _fo[1:-1]], [(*p, None) for p in _sw[_f1:_q0 + 1]], [(*p, None) for p in QL[:-1][::-1]], [(p[0], p[1], None) for p in P_I[1:_kj - _ki][::-1]]))
 BR = [(-94.6, 20.6), (-101, 20.4), (-108, 20.8), (-116, 22.8), (-124, 26.0), (-131, 28.2), (-137.6, 27.4), (-143.4, 24.0), (-150, 22.4), (-158, 23.4), (-166, 26.2), (-174, 29.0), (-182, 30.4), (-190, 30.2), (-198, 28.4)]  # the middle of the road over the bridge, going west
+# ---------- Farewell, the suburb outside the queen's gate, east of Long Quarrel. The city wall runs on north from Ringside and gives up behind it. Laid out straight in world metres
+_rg_, _qr_, _sn_ = REGIONS['ring'], REGIONS['quarry'], REGIONS['snail']; _c0 = _idx(_qr_, *qy(88, -7.6)[:2]); _c1 = _idx(_qr_, *qy(88, 67.4)[:2]); _s0 = _idx(_sn_, *_qr_[_c1][:2]); _s1 = _idx(_sn_, 274.9, 79.6); _r1 = _idx(_rg_, *_qr_[_c0][:2]); _r0 = _idx(_rg_, 289.8, -36.8)
+F_S, F_Q, F_R = _hi(_sn_[_s0:_s1 + 1], height_snail)[::-1], _hi(_qr_[_c0:_c1 + 1], height_quarry)[::-1], _hi(_rg_[_r0:_r1 + 1], height_ring)[::-1]  # shared edges, all running south: Snailsway, Long Quarrel, then Ringside
+_fe = even(_spline([F_R[-1][:2], (296, -40.6), (308, -42.4), (322, -39.6), (338, -35.6), (354, -34), (367, -29.4), (376, -20), (380.4, -8), (379, 5), (373, 18), (365, 32), (359, 47), (354.6, 62), (346, 75), (333, 83.4), (317, 87.6), (300, 88.4), (285, 85.6), F_S[0][:2]], 12), .5)
+REGIONS.update(fare=_join(F_S, F_Q, F_R, [(*p, None) for p in _fe[1:-1]])); _FA = np.array([p[:2] for p in REGIONS['fare']][::2])
+WALL_E = even(_spline([ring_xy(*along(RWALL)[0](s), math) for s in (100, 110, 120, 130, 138.5)] + [(273.9, 0), (275.6, 10), (277.2, 24), (277.2, 38), (275.2, 50), (272.4, 61)], 12), .5)  # the middle of the city wall, south to north
+wall_e = line_d(WALL_E[::2] + WALL_E[-1:]); W_E0 = float(wall_e(273.2, -10.42)[1])  # and where on it Ringside stops
+_ED = ([0, 16, 38, 60, 84, 93], [.85, .85, .9, .95, .95, 0])
+def moat(X, Y):  # the ditch in front of it, here called a moat
+    d, a = wall_e(X, Y); k = np.interp(a, *_ED); wd = 14 + .6 * np.exp(-((a - 78) / 9.) ** 2); q = np.clip(np.minimum((d - 4) / 2.6, (wd - d) / 2.6), 0, 1); return DBED * k * q
+def height_fare(X, Y): e = S01(X, 330, 344); return gn(X, Y) + float(moat(X, Y)) + (1.7 * exp(-((X - 352) / 8.) ** 2 - ((Y - 45) / 11.) ** 2) * e if e else 0.)
+HROAD = [(266, -7.2), (270, -6.2), (274, -5.2), (289, -5.0), (300, -4.4), (312, -1.6), (323, 2.0), (331.5, 4.2)]  # the high road, from the market street through the gate to the fork
+EROAD = [(331.5, 4.2), (342, 3.0), (353, -2.6), (365, -9.2), (380, -13.4)]; NROAD = [(331.5, 4.2), (335.4, 15), (336.4, 29), (332.6, 44), (326.4, 58), (322.6, 72), (321.6, 87.6)]  # and on, two ways
+SLANE = [(299.4, -4.4), (300.0, 8), (301.4, 20), (302.6, 34), (306.4, 46.4), (315, 54), (327.4, 56)]  # the lane along the moat
 def bounds(k, pad=.5): P = np.array([p[:2] for p in REGIONS[k]]); lo, hi = P.min(0) - pad, P.max(0) + pad; return float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])
 
 def region_mesh(name, key, mat, coll, st, seam=None, lines=(), water=False):

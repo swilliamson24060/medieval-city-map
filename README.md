@@ -1,6 +1,6 @@
 # The Old City
 
-A 3D map of a worn, crooked medieval fantasy city: sixteen blocks, a lopsided square and a suburb outside the wall, with 613 places to find.
+A 3D map of a worn, crooked medieval fantasy city: sixteen blocks, a lopsided square and two suburbs outside the gates, with 662 places to find. The old city centre is complete.
 
 **[Open the map](https://swilliamson24060.github.io/medieval-city-map/)**
 
