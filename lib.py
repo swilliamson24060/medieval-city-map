@@ -4,8 +4,8 @@ from math import sin, cos, pi, hypot, ceil, floor, sqrt, atan2, exp
 import numpy as np
 R = random.Random(41)
 U = R.uniform
-MATS = ['plaster', 'stone', 'brick', 'wood', 'tile', 'thatch', 'leaf', 'cloth', 'iron', 'glass', 'dark', 'glow', 'ground', 'water', 'ground2', 'ground3', 'ground4', 'ground5', 'roof', 'ground6', 'ground7', 'ground8', 'ground9', 'ground10', 'ground11', 'ground12', 'ground13', 'ground14', 'ground15', 'ground16']
-SCALE = dict(plaster=3, stone=2.5, brick=1.2, wood=1, tile=1, thatch=1.5, leaf=1, cloth=1, iron=1, glass=1, dark=1, glow=1, ground=1, water=1, ground2=1, ground3=1, ground4=1, ground5=1, roof=1, ground6=1, ground7=1, ground8=1, ground9=1, ground10=1, ground11=1, ground12=1, ground13=1, ground14=1, ground15=1, ground16=1)
+MATS = ['plaster', 'stone', 'brick', 'wood', 'tile', 'thatch', 'leaf', 'cloth', 'iron', 'glass', 'dark', 'glow', 'ground', 'water', 'ground2', 'ground3', 'ground4', 'ground5', 'roof', 'ground6', 'ground7', 'ground8', 'ground9', 'ground10', 'ground11', 'ground12', 'ground13', 'ground14', 'ground15', 'ground16', 'ground17', 'ground18']
+SCALE = dict(plaster=3, stone=2.5, brick=1.2, wood=1, tile=1, thatch=1.5, leaf=1, cloth=1, iron=1, glass=1, dark=1, glow=1, ground=1, water=1, ground2=1, ground3=1, ground4=1, ground5=1, roof=1, ground6=1, ground7=1, ground8=1, ground9=1, ground10=1, ground11=1, ground12=1, ground13=1, ground14=1, ground15=1, ground16=1, ground17=1, ground18=1)
 
 def H(h):
     return tuple(((v / 12.92) if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for v in (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)))

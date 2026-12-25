@@ -200,7 +200,12 @@ def along(P, closed=False):  # a street front as a ruler: returns f(metres along
     return f, tot
 def line_d(P):  # metres from a line (plus on its right-hand side), and how many metres along it. works on whole pictures
     A = np.array([p[:2] for p in P], float); D = A[1:] - A[:-1]; Ls = np.hypot(*D.T); L0 = np.concatenate(([0], np.cumsum(Ls)))
+    ok = Ls > 0; A1, D1, L1, L2 = A[:-1][ok], D[ok], Ls[ok], L0[:-1][ok]
+    def one(x, y):  # the same for a single point, all pieces of the line at once
+        t = np.clip(((x - A1[:, 0]) * D1[:, 0] + (y - A1[:, 1]) * D1[:, 1]) / L1 ** 2, 0, 1); d = np.hypot(x - A1[:, 0] - t * D1[:, 0], y - A1[:, 1] - t * D1[:, 1]); i = int(np.argmax(d <= d.min() + 1e-9))
+        return d[i] * (-1. if D1[i, 0] * (y - A1[i, 1]) - D1[i, 1] * (x - A1[i, 0]) > 0 else 1.), L2[i] + t[i] * L1[i]
     def f(x, y):
+        if np.ndim(x) == 0 == np.ndim(y): return one(x, y)
         x, y = np.asarray(x, float), np.asarray(y, float); best, sg, at = np.full(x.shape, 1e9), np.zeros(x.shape), np.zeros(x.shape)
         for (ax, ay), (dx, dy), l, l0 in zip(A[:-1], D, Ls, L0): t = np.clip(((x - ax) * dx + (y - ay) * dy) / l ** 2, 0, 1); d = np.hypot(x - ax - t * dx, y - ay - t * dy); c = d < best - 1e-9; best = np.where(c, d, best); sg = np.where(c, np.where(dx * (y - ay) - dy * (x - ax) > 0, -1., 1.), sg); at = np.where(c, l0 + t * l, at)
         return best * sg, at
@@ -296,6 +301,35 @@ def height_snail(X, Y): return gn(X, Y) + float(snail_h(*unsnail(X, Y)))
 gz_snail = lambda x, y: height_snail(*snail_xy(x, y, math))
 _ne = path(qy, (18, 67.4), (88, 67.4)); _no = even(_spline([unsnail(*_ne[-1][:2]), (55.4, -34), (53.6, -16), (49.6, 0), (46.6, 14), (39.6, 28), (28, 38.6), (12, 45), (-6, 46), (-22, 43), (-34, 38), unsnail(*RAV_E[-1][:2])], 12), .5)
 REGIONS.update(snail=_join(_seg(_ne[0], (*RAV_E[0][:2], None))[::-1], _ne, [sn(*p) for p in _no[1:-1]], RAV_E[::-1]))
+_idx = lambda P, x, y: min(range(len(P)), key=lambda i: hypot(P[i][0] - x, P[i][1] - y))
+# ---------- Tallboys, the notch between Ravenscroft, Tumblewater and Snailsway. This block and the next are laid out straight in world metres
+AH, AW = 66., 118.
+asis = lambda p: p
+_kt = _idx(_to, 93.2, 181.5); T_E = _to[:_kt + 1]; _sl = REGIONS['snail']; _j0, _j1 = _idx(_sl, 199.9, 155.4), _idx(_sl, *RAV_N[0][:2]); A_S = RAV_N[::-1]; A_E = _sl[_j0:_j1 + 1][::-1]  # its shared edges: Tumblewater south to north, Ravenscroft west to east, Snailsway going north-east
+_tn = even(_spline([A_E[-1][:2], (205.4, 161), (207, 169), (203.6, 178.6), (196, 187.4), (185, 194.4), (171, 199.6), (155, 202.6), (137, 203.6), (120, 201.6), (106, 196.6), (97, 189.4), T_E[-1][:2]], 12), .5)
+REGIONS.update(tall=_join(A_S, A_E, [(*p, None) for p in _tn[1:-1]], T_E[::-1])); _AA = np.array([p[:2] for p in REGIONS['tall']][::2])
+height_tall = gn
+ALANE = [(98.2, 157.4), (106, 160.2), (116, 162.6), (126, 163.8), (136, 165.6), (146, 167.8), (156, 168.2), (166, 166.4), (176, 164.6), (186, 165.0), (195, 166.6), (203, 167.6)]  # Craning Lane, west to east
+A_FS = even([(x, y + 1.3) for x, y, *_ in A_S if 95 < x < 174], .5)  # house fronts on the street shared with Ravenscroft
+A_FN = even(_spline([(196.5, 180.2), (188, 187.6), (177, 193.0), (164, 197.0), (150, 199.2), (136, 199.6), (121, 197.6), (108.6, 192.8), (100.6, 185.4)], 12), .5)  # and on the lane round the back, east to west
+# ---------- Longstride, the river south of Stray Island and the crooked bridge over it, with houses on
+_ki, _kj = _idx(REGIONS['isle'], -172.7, 63.3), _idx(REGIONS['isle'], -103.8007, 66.29008); _kc, _ke = _idx(REGIONS['cut'], -100.948, 66.407), _idx(REGIONS['cut'], -103.867, 64.501); _km = _idx(REGIONS['mound'], -104.284, 64.228); _kn = _idx(REGIONS['scant'], -95.954, -12.451)
+_hi = lambda P, H_: [(p[0], p[1], p[2] if p[2] is not None else H_(p[0], p[1])) for p in P]
+P_K = REGIONS['mound'][_km:][::-1]; P_S = _hi(REGIONS['scant'][_kn:] + REGIONS['scant'][:1], height_scant)[::-1]; P_I = _hi(REGIONS['isle'][_ki:] , height_isle)  # shared edges: Kingsbarrow south to north, Scantwall west to east, the island's water west to east
+_sw = even(_spline([P_I[0][:2], (-179.5, 61.4), (-190, 56), (-199, 46), (-204, 33), (-205, 18), (-202, 2), (-195.6, -10.6), (-186, -20.4), (-174, -27), (-159, -30.6), (-143, -31.4), (-129, -28.8), (-119.4, -23.4), P_S[0][:2]], 12), .5)  # the free edge, round by the west
+_q0 = _idx(_sw, -124, -27.4); _f0 = _idx(_sw, -180.4, -23.8)
+QL = even(_spline([(-103.8007, 66.29008), (-107.35, 61.9), (-110.2, 57), (-111, 51.6), (-110, 46), (-108.8, 40), (-108, 35), (-108, 30), (-107.8, 24), (-107.4, 18), (-106.4, 12), (-104.6, 6), (-103.6, 0), (-104.4, -5), (-107.4, -9.6), (-112.6, -13.6), (-118.2, -18), (-122, -23), _sw[_q0]], 10), .5)  # the quay on the city's side, north to south
+FB = even(_spline([P_I[0][:2], (-171.4, 57), (-169.6, 48), (-168, 38), (-167.4, 28), (-168.6, 16), (-171, 4), (-174, -8), (-177.6, -17), _sw[_f0]], 10), .5)  # where the river bed ends and the far bank begins to rise
+REGIONS.update(span=_join(P_S, P_K, [(p[0], p[1], None) for p in REGIONS['cut'][_kc + 1:_ke + 1][::-1]], REGIONS['isle'][:1], P_I[::-1], [(*p, None) for p in _sw[1:-1]]))
+_ql_d, _fb_d, _ps_d = line_d(QL[::2] + QL[-1:]), line_d(FB[::2] + FB[-1:]), line_d([p[:2] for p in P_S])
+def span_parts(X, Y): return _ql_d(X, Y)[0], _fb_d(X, Y)[0]  # metres out from the quay over the water, and metres up the far bank
+def height_span(X, Y):
+    q, f = (float(v) for v in span_parts(X, Y)); h = gn(X, Y)
+    if q <= 0: t = S01(abs(float(_ps_d(X, Y)[0])), 5., .3) if Y < -5 and X > -116 else 0.; return h + (height_scant(X, Y) - h) * t if t else h
+    return h + QBED + (float(_s(f / 8.4)) * (.62 - QBED) + .3 * nz(X * .12, Y * .12, 7) * S01(f, 6, 12) if f > 0 else 0.)
+_fo = [(p[0] + (b[1] - a[1]) / l * 5.6 * S01(i, 0, 12) , p[1] - (b[0] - a[0]) / l * 5.6 * S01(i, 0, 12)) for i, p in enumerate(FB) for a, b in [(FB[max(i - 1, 0)], FB[min(i + 1, len(FB) - 1)])] for l in [hypot(b[0] - a[0], b[1] - a[1])]]
+_f1 = _idx(_sw, *_fo[-1]); REGIONS.update(reach=_join([(*p, None) for p in FB[:1]], [(p[0], p[1], None) for p in _fo[1:-1]], [(*p, None) for p in _sw[_f1:_q0 + 1]], [(*p, None) for p in QL[:-1][::-1]], [(p[0], p[1], None) for p in P_I[1:_kj - _ki][::-1]]))
+BR = [(-94.6, 20.6), (-101, 20.4), (-108, 20.8), (-116, 22.8), (-124, 26.0), (-131, 28.2), (-137.6, 27.4), (-143.4, 24.0), (-150, 22.4), (-158, 23.4), (-166, 26.2), (-174, 29.0), (-182, 30.4), (-190, 30.2), (-198, 28.4)]  # the middle of the road over the bridge, going west
 def bounds(k, pad=.5): P = np.array([p[:2] for p in REGIONS[k]]); lo, hi = P.min(0) - pad, P.max(0) + pad; return float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])
 
 def region_mesh(name, key, mat, coll, st, seam=None, lines=(), water=False):
